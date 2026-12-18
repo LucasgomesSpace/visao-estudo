@@ -1,12 +1,12 @@
-def achar_linhas(binaria, margem_esq=0.15, margem_dir=0.05,
-                 fracao_minima=0.02, altura_minima=12):
+def achar_linhas(binaria, margem_esq=0.15, margem_dir=0.07,
+                 fracao_minima=0.01, altura_minima=12, folga=4):
     """Devolve a lista de linhas de texto como pares (y_inicio, y_fim)."""
     h, w = binaria.shape
     x0 = int(w * margem_esq)
     x1 = int(w * (1 - margem_dir))
 
-    tinta = (binaria[:, x0:x1] == 0)      # True onde tem tinta
-    perfil = tinta.sum(axis=1)            # tinta por linha da imagem
+    tinta = (binaria[:, x0:x1] == 0)
+    perfil = tinta.sum(axis=1)
     limiar = perfil.max() * fracao_minima
     tem_texto = perfil > limiar
 
@@ -14,12 +14,12 @@ def achar_linhas(binaria, margem_esq=0.15, margem_dir=0.05,
     inicio = None
     for y, ativo in enumerate(tem_texto):
         if ativo and inicio is None:
-            inicio = y                    # comecou um monte
+            inicio = y
         elif not ativo and inicio is not None:
             if y - inicio >= altura_minima:
-                linhas.append((inicio, y))
-            inicio = None                 # terminou o monte
+                linhas.append((max(0, inicio - folga), min(h, y + folga)))
+            inicio = None
     if inicio is not None and h - inicio >= altura_minima:
-        linhas.append((inicio, h))
+        linhas.append((max(0, inicio - folga), h))
 
     return linhas, perfil, (x0, x1)

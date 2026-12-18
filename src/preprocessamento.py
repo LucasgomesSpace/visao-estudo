@@ -32,3 +32,32 @@ def binarizar(cinza):
     _, binaria = cv2.threshold(normal, 0, 255,
                                cv2.THRESH_BINARY + cv2.THRESH_OTSU)
     return binaria
+
+def girar(img, angulo, valor_borda=255):
+    """Gira a imagem em torno do centro. Angulo positivo = anti-horario."""
+    h, w = img.shape[:2]
+    M = cv2.getRotationMatrix2D((w / 2, h / 2), angulo, 1.0)
+    return cv2.warpAffine(img, M, (w, h),
+                          flags=cv2.INTER_LINEAR,
+                          borderMode=cv2.BORDER_CONSTANT,
+                          borderValue=valor_borda)
+
+
+def estimar_inclinacao(binaria, faixa=5.0, passo=0.25):
+    """Testa angulos e devolve o que deixa as linhas de texto mais retas."""
+    h, w = binaria.shape
+    # usa so o miolo da pagina (ignora a borda preta e a pagina vizinha)
+    miolo = binaria[:, int(w * 0.15):int(w * 0.93)]
+    tinta = (miolo == 0).astype(np.float32)
+    # reduz para testar rapido
+    pequeno = cv2.resize(tinta, None, fx=0.25, fy=0.25,
+                         interpolation=cv2.INTER_AREA)
+
+    melhor_angulo, melhor_nota = 0.0, -1.0
+    for angulo in np.arange(-faixa, faixa + passo, passo):
+        rodado = girar(pequeno, angulo, valor_borda=0)
+        perfil = rodado.sum(axis=1)
+        nota = np.var(perfil)          # picos altos e vales fundos = variancia alta
+        if nota > melhor_nota:
+            melhor_nota, melhor_angulo = nota, angulo
+    return float(melhor_angulo)
